@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     # 服务端口配置
     BACKEND_PORT: int = 8765  # 避免与 Dify 的 8000/8001 冲突
     
+    # LLM Provider 配置（支持无缝切换）
+    # 可选值：dify, langchain, agno, mock
+    LLM_PROVIDER: str = "dify"
+    
     # 前端配置
     FRONTEND_URL: str = "http://localhost:5173"
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
