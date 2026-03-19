@@ -1,6 +1,6 @@
 # Windows 本地验证指南
 
-## 快速开始（5 分钟）
+## 快速开始（5 分钟，零配置！）
 
 ### 1. 从 Workspace 拉取代码
 
@@ -9,11 +9,7 @@
 cd C:\Users\你的用户名\Projects  # 或你常用的代码目录
 
 # 从 workspace 拉取代码
-git clone /mnt/c/admin/openclaw/workspace/ai-gateway
-# 或者如果是 WSL 路径
-# git clone //wsl$/Ubuntu/home/admin/openclaw/workspace/ai-gateway
-
-# 如果上面的路径不行，直接从 workspace 复制整个文件夹
+# 如果 Git 路径不通，直接从 workspace 复制整个文件夹
 # 复制 ai-gateway 文件夹到你的 Windows 目录
 ```
 
@@ -23,7 +19,7 @@ git clone /mnt/c/admin/openclaw/workspace/ai-gateway
 到：C:\Users\你的用户名\Projects\ai-gateway
 ```
 
-### 2. 配置数据库
+### 2. 配置（默认 SQLite，无需数据库！）
 
 ```powershell
 cd ai-gateway\backend
@@ -35,32 +31,26 @@ copy .env.example .env
 notepad .env
 ```
 
-**修改以下配置：**
+**默认配置已优化，只需修改 Dify API Key：**
 
 ```ini
-# 数据库连接（根据你的 PostgreSQL 配置修改）
-DATABASE_URL=postgresql://postgres:你的密码@localhost:5432/ai_gateway_dev
+# 数据库 - 默认 SQLite（零配置！）
+DATABASE_URL=sqlite:///./dev.db
 
-# Dify API 密钥（如果没有，暂时留空，后面会提示错误）
+# 端口 - 默认 8765（避免与 Dify 的 8000/8001 冲突）
+BACKEND_PORT=8765
+
+# Dify API 密钥（如果没有，暂时留空）
 DIFY_API_KEY=你的-dify-api-key
 
-# 密钥（生产环境必须修改，开发环境可以保留）
-SECRET_KEY=dev-secret-key-change-in-production
+# 密钥（开发环境可以保留默认）
+SECRET_KEY=dev-secret-key
 JWT_SECRET_KEY=dev-jwt-secret-key
 ```
 
-### 3. 创建数据库
+**⚠️ 端口冲突？** 修改 `BACKEND_PORT=8765` 为其他值（如 8888、9000）
 
-```powershell
-# 方法 1: 使用 psql 命令行
-psql -U postgres -c "CREATE DATABASE ai_gateway_dev;"
-
-# 方法 2: 使用 pgAdmin
-# 右键 Databases → Create → Database
-# 名称：ai_gateway_dev
-```
-
-### 4. 安装依赖
+### 3. 安装依赖
 
 ```powershell
 # 创建虚拟环境
@@ -73,7 +63,7 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 5. 初始化数据库
+### 4. 初始化数据库（SQLite 自动创建）
 
 ```powershell
 # 运行初始化脚本
@@ -92,25 +82,25 @@ python init_db.py
   - rate_limits
 ```
 
-### 6. 启动服务
+### 5. 启动服务
 
 ```powershell
-# 开发模式（自动重载）
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+# 开发模式（自动重载，8765 端口）
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8765
 ```
 
 看到以下输出表示成功：
 ```
-INFO:     Uvicorn running on http://0.0.0.0:8000
+INFO:     Uvicorn running on http://0.0.0.0:8765
 INFO:     Application startup complete.
 ```
 
-### 7. 验证服务
+### 6. 验证服务
 
 **浏览器访问：**
-- http://localhost:8000 - 根页面
-- http://localhost:8000/docs - API 文档（Swagger UI）
-- http://localhost:8000/health - 健康检查
+- http://localhost:8765 - 根页面
+- http://localhost:8765/docs - API 文档（Swagger UI）
+- http://localhost:8765/health - 健康检查
 
 **测试 API（使用 Swagger UI）：**
 
@@ -147,31 +137,37 @@ bash test_api.sh
 
 ## 常见问题
 
-### Q1: 端口 8000 被占用
+### Q1: 端口被占用（Dify 占用 8000/8001）
 **错误：** `OSError: [WinError 10048] 通常每个套接字地址只能使用一次`
 
 **解决：**
 ```powershell
-# 使用其他端口
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+# 方法 1: 修改 .env 文件
+# 编辑 BACKEND_PORT=8765 为其他值
+
+# 方法 2: 命令行覆盖
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8888
+
+# 推荐端口：8765, 8888, 9000, 8080
 ```
 
-### Q2: PostgreSQL 连接失败
-**错误：** `psycopg2.OperationalError: could not connect to server`
+### Q2: 想用 PostgreSQL 而不是 SQLite？
+**编辑 `.env` 文件：**
 
-**检查：**
-1. PostgreSQL 服务是否运行
-2. 用户名密码是否正确
-3. 防火墙是否阻止 5432 端口
+```ini
+# 注释掉 SQLite
+# DATABASE_URL=sqlite:///./dev.db
 
-**解决：**
+# 启用 PostgreSQL
+DATABASE_URL=postgresql://postgres:你的密码@localhost:5432/ai_gateway_dev
+```
+
+**创建数据库：**
 ```powershell
-# 检查 PostgreSQL 服务
-Get-Service -Name postgresql*
-
-# 启动服务
-Start-Service postgresql-x64-14  # 版本号可能不同
+psql -U postgres -c "CREATE DATABASE ai_gateway_dev;"
 ```
+
+**详细说明见：** `CONFIG_GUIDE.md`
 
 ### Q3: 虚拟环境激活失败
 **错误：** `无法加载文件，因为在此系统上禁止运行脚本`
@@ -207,7 +203,13 @@ pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 
 ## 下一步
 
-验证成功后告诉我，我会：
+**明天上班验证时：**
+
+1. **按上述步骤操作** - 5 分钟即可完成
+2. **拍照反馈** - 任何错误直接拍照
+3. **验证成功后告诉我** - 我立即开始前端开发
+
+**验证成功后我会：**
 
 1. ✅ 确认后端可用
 2. 📱 开始生成前端 Vue 3 代码

@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     DEFAULT_DAILY_REQUEST_LIMIT: int = 100
     MODEL_TOKEN_MULTIPLIER: str = "dify-chat:1,dify-agent:1"
     
+    # 服务端口配置
+    BACKEND_PORT: int = 8765  # 避免与 Dify 的 8000/8001 冲突
+    
     # 前端配置
     FRONTEND_URL: str = "http://localhost:5173"
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"

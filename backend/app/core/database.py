@@ -1,26 +1,39 @@
 """
 数据库连接管理
-支持 PostgreSQL，预留 Redis 扩展性
+支持 PostgreSQL 和 SQLite，预留 Redis 扩展性
 """
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import QueuePool
+from sqlalchemy.pool import QueuePool, StaticPool
 from typing import Generator
 from contextlib import contextmanager
+import os
 
 from app.core.config import get_settings
 
 settings = get_settings()
 
+# 检测是否为 SQLite
+is_sqlite = settings.DATABASE_URL.startswith("sqlite:///")
+
 # 创建数据库引擎
-engine = create_engine(
-    settings.DATABASE_URL,
-    poolclass=QueuePool,
-    pool_size=settings.DB_POOL_SIZE,
-    max_overflow=settings.DB_MAX_OVERFLOW,
-    echo=settings.DEBUG,
-)
+if is_sqlite:
+    # SQLite 配置（无需连接池）
+    engine = create_engine(
+        settings.DATABASE_URL,
+        connect_args={"check_same_thread": False},
+        echo=settings.DEBUG,
+    )
+else:
+    # PostgreSQL 配置（使用连接池）
+    engine = create_engine(
+        settings.DATABASE_URL,
+        poolclass=QueuePool,
+        pool_size=settings.DB_POOL_SIZE,
+        max_overflow=settings.DB_MAX_OVERFLOW,
+        echo=settings.DEBUG,
+    )
 
 # 创建会话工厂
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

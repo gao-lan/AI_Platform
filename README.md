@@ -55,7 +55,7 @@ AI 聊天网关系统 - 多模型支持、配额管理、使用统计
 ### 前置条件
 
 - Python 3.10+
-- PostgreSQL 12+
+- **SQLite（默认，零配置）** 或 PostgreSQL 12+
 - Node.js 18+（前端）
 
 ### 1. 克隆项目
@@ -73,8 +73,9 @@ cd backend
 cp .env.example .env
 
 # 编辑 .env 文件
-# - DATABASE_URL: PostgreSQL 连接字符串
+# - DATABASE_URL: SQLite（默认）或 PostgreSQL
 # - DIFY_API_KEY: 你的 Dify API 密钥
+# - BACKEND_PORT: 端口（默认 8765，避免与 Dify 冲突）
 # - SECRET_KEY: 生成随机密钥
 ```
 
@@ -92,24 +93,27 @@ pip install -r requirements.txt
 ### 4. 初始化数据库
 
 ```bash
-# 创建数据库
-psql -U postgres -c "CREATE DATABASE ai_gateway_dev;"
+# SQLite - 自动创建，无需操作
+# PostgreSQL 需要：
+# psql -U postgres -c "CREATE DATABASE ai_gateway_dev;"
 
 # 初始化表结构
-python -c "from app.core.database import init_db; init_db()"
+python init_db.py
 ```
 
 ### 5. 启动后端
 
 ```bash
-# 开发模式（自动重载）
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+# 开发模式（自动重载，默认 8765 端口）
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8765
 
 # 或运行启动脚本
 ./start.sh
 ```
 
-访问 http://localhost:8000/docs 查看 API 文档
+访问 http://localhost:8765/docs 查看 API 文档
+
+**⚠️ 端口冲突？** 修改 `.env` 中的 `BACKEND_PORT=8765` 为其他端口
 
 ### 6. 前端（待开发）
 

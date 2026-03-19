@@ -34,4 +34,6 @@ python -c "from app.core.database import init_db; init_db()"
 
 # 启动服务
 echo "启动服务..."
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+echo "访问 http://localhost:${BACKEND_PORT:-8765}"
+echo "API 文档：http://localhost:${BACKEND_PORT:-8765}/docs"
+uvicorn app.main:app --host 0.0.0.0 --port ${BACKEND_PORT:-8765} --reload
